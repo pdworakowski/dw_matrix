@@ -84,6 +84,10 @@
   // Order form (Formspree); messages come from data-msg-* so each language page sets its own
   const form = $('#order-form');
   const status = $('#o-status');
+  const srcField = form?.querySelector('input[name="source"]');
+  const params = new URLSearchParams(location.search);
+  const utm = [params.get('utm_source'), params.get('utm_campaign')].filter(Boolean).join(' / ');
+  if (srcField && utm) srcField.value = `${srcField.value} · ${utm}`.slice(0, 120);
   const msg = (key, fallback) => form?.dataset[key] || fallback;
   const say = (text, ok) => {
     status.textContent = text;
