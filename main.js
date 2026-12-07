@@ -1,130 +1,105 @@
-/* ProofPerfect — main.js
-   Handles: mobile nav, FAQ accordion, footer year
-   Zero dependencies. ~1 KB minified. */
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-(function () {
-  'use strict';
+  const year = $('#year');
+  if (year) year.textContent = new Date().getFullYear();
 
-  /* ── Footer year ──────────────────────────────────────────── */
-  const yearEl = document.getElementById('year');
-  if (yearEl) yearEl.textContent = new Date().getFullYear();
+  // Mobile navigation
+  const toggle = $('.nav__toggle');
+  const list = $('#nav-list');
+  const setNav = (open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    list.classList.toggle('is-open', open);
+  };
+  toggle?.addEventListener('click', () => setNav(toggle.getAttribute('aria-expanded') !== 'true'));
+  $$('a', list).forEach((a) => a.addEventListener('click', () => setNav(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
 
-  /* ── Mobile navigation ────────────────────────────────────── */
-  const toggle = document.querySelector('.nav__toggle');
-  const links  = document.querySelector('.nav__links');
+  // Instant quote
+  const RATES = {
+    standard: { rate: 0.010, label: 'Standard', eta: 'back within 48 hours' },
+    express:  { rate: 0.018, label: 'Express',  eta: 'back within 12 hours' },
+    premium:  { rate: 0.025, label: 'Premium',  eta: 'back within 72 hours' },
+  };
+  const words = $('#q-words');
+  const paste = $('#q-paste');
+  const price = $('#q-price');
+  const meta = $('#q-meta');
+  const fmtMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const fmtNum = new Intl.NumberFormat('en-US');
 
-  if (toggle && links) {
-    toggle.addEventListener('click', () => {
-      const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!expanded));
-      toggle.classList.toggle('is-open');
-      links.classList.toggle('is-open');
+  const selectedTier = () => ($('input[name="tier"]:checked')?.value) || 'express';
+  const updateQuote = () => {
+    const n = Math.max(0, Math.floor(Number(words.value) || 0));
+    const t = RATES[selectedTier()];
+    price.textContent = fmtMoney.format(n * t.rate);
+    meta.textContent = `${fmtNum.format(n)} words · ${t.label} · ${t.eta}`;
+  };
+  if (words) {
+    words.addEventListener('input', updateQuote);
+    paste.addEventListener('input', () => {
+      const count = (paste.value.trim().match(/\S+/g) || []).length;
+      if (count) words.value = count;
+      updateQuote();
     });
-
-    // Close menu on link click
-    links.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.classList.remove('is-open');
-        links.classList.remove('is-open');
-      });
-    });
-
-    // Close on outside click
-    document.addEventListener('click', e => {
-      if (!e.target.closest('.nav')) {
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.classList.remove('is-open');
-        links.classList.remove('is-open');
-      }
-    });
+    $$('input[name="tier"]').forEach((r) => r.addEventListener('change', updateQuote));
+    updateQuote();
   }
 
-  /* ── FAQ accordion ────────────────────────────────────────── */
-  const faqItems = document.querySelectorAll('.faq__item');
-
-  faqItems.forEach(item => {
-    const btn    = item.querySelector('.faq__question button');
-    const answer = item.querySelector('.faq__answer');
-    if (!btn || !answer) return;
-
-    btn.addEventListener('click', () => {
-      const isOpen = btn.getAttribute('aria-expanded') === 'true';
-
-      // Close all others
-      faqItems.forEach(other => {
-        const otherBtn    = other.querySelector('.faq__question button');
-        const otherAnswer = other.querySelector('.faq__answer');
-        if (otherBtn && otherAnswer && other !== item) {
-          otherBtn.setAttribute('aria-expanded', 'false');
-          otherAnswer.hidden = true;
-          other.classList.remove('faq__item--open');
-        }
-      });
-
-      // Toggle current
-      btn.setAttribute('aria-expanded', String(!isOpen));
-      answer.hidden = isOpen;
-      item.classList.toggle('faq__item--open', !isOpen);
-    });
+  // Pricing buttons preselect the tier in the order form
+  const orderTier = $('#o-tier');
+  $$('[data-tier]').forEach((btn) =>
+    btn.addEventListener('click', () => { if (orderTier) orderTier.value = btn.dataset.tier; })
+  );
+  $('.quote__result .btn')?.addEventListener('click', () => {
+    if (orderTier) orderTier.value = selectedTier();
+    const notes = $('#o-notes');
+    if (notes && !notes.value) notes.value = `Approx. ${fmtNum.format(Number(words.value) || 0)} words.`;
   });
 
-  /* ── Smooth-scroll nav links (polyfill for older browsers) ── */
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', e => {
-      const target = document.querySelector(anchor.getAttribute('href'));
-      if (!target) return;
-      e.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      // Move focus for accessibility
-      target.setAttribute('tabindex', '-1');
-      target.focus({ preventScroll: true });
-    });
+  // File picker
+  const file = $('#o-file');
+  const fileName = $('#o-file-name');
+  const drop = file?.closest('.drop');
+  file?.addEventListener('change', () => {
+    const f = file.files[0];
+    fileName.innerHTML = f
+      ? `<strong>${f.name.replace(/[<>&"]/g, '')}</strong> · ${(f.size / 1048576).toFixed(1)} MB`
+      : '<strong>Choose a file</strong> or drag it here';
   });
+  ['dragenter', 'dragover'].forEach((ev) => drop?.addEventListener(ev, () => drop.classList.add('is-over')));
+  ['dragleave', 'drop'].forEach((ev) => drop?.addEventListener(ev, () => drop.classList.remove('is-over')));
 
-  /* ── Simple form feedback (before Formspree handles it) ───── */
-  const form = document.querySelector('.cta-form');
-  if (form) {
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      const btn = form.querySelector('[type="submit"]');
-      const originalText = btn.textContent;
-
-      // Guard: Formspree endpoint not yet configured
-      if (form.action.includes('YOUR_FORM_ID')) {
-        alert('Form not yet connected. Replace YOUR_FORM_ID in index.html with your Formspree endpoint.');
-        return;
-      }
-
-      btn.textContent = 'Sending…';
-      btn.disabled = true;
-
-      try {
-        const data = new FormData(form);
-        const res  = await fetch(form.action, {
-          method: 'POST',
-          body: data,
-          headers: { Accept: 'application/json' }
-        });
-
-        if (res.ok) {
-          btn.textContent = 'Sent! We\'ll be in touch soon.';
-          btn.style.background = '#16a34a';
-          form.reset();
-        } else {
-          throw new Error('Server error');
-        }
-      } catch {
-        btn.textContent = 'Something went wrong — please email us directly.';
-        btn.style.background = '#dc2626';
-      } finally {
-        setTimeout(() => {
-          btn.textContent = originalText;
-          btn.style.background = '';
-          btn.disabled = false;
-        }, 5000);
-      }
-    });
-  }
-
+  // Order form (Formspree)
+  const form = $('#order-form');
+  const status = $('#o-status');
+  const say = (msg, ok) => {
+    status.textContent = msg;
+    status.className = 'order-form__status ' + (ok ? 'is-ok' : 'is-err');
+  };
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    if (form.action.includes('YOUR_FORM_ID')) {
+      say('This form is not connected yet. Add your Formspree form ID in index.html.', false);
+      return;
+    }
+    const btn = $('button[type="submit"]', form);
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error();
+      form.reset();
+      fileName.innerHTML = '<strong>Choose a file</strong> or drag it here';
+      say('Received. Your quote will arrive by email within 15 minutes.', true);
+    } catch {
+      say('Your document did not send. Check your connection and try again, or email hello@proofperfect.com.', false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Get my free quote';
+    }
+  });
 })();
