@@ -1,0 +1,3 @@
+# Lead lists contain personal data: keep them out of the repository
+*.csv
+suppression*
