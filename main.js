@@ -53,6 +53,14 @@
   $$('[data-tier]').forEach((btn) =>
     btn.addEventListener('click', () => { if (orderTier) orderTier.value = btn.dataset.tier; })
   );
+  $$('[data-service]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const s = $('#o-service'); if (s) s.value = btn.dataset.service;
+      const t = $('#o-tier'); if (t) t.value = 'premium';
+      const notes = $('#o-notes');
+      if (notes && !notes.value) notes.value = 'Free abstract edit: target journal is …';
+    })
+  );
   $('.quote__result .btn')?.addEventListener('click', () => {
     if (orderTier) orderTier.value = selectedTier();
     const notes = $('#o-notes');
@@ -62,44 +70,47 @@
   // File picker
   const file = $('#o-file');
   const fileName = $('#o-file-name');
+  const filePrompt = fileName?.innerHTML;
   const drop = file?.closest('.drop');
   file?.addEventListener('change', () => {
     const f = file.files[0];
     fileName.innerHTML = f
       ? `<strong>${f.name.replace(/[<>&"]/g, '')}</strong> · ${(f.size / 1048576).toFixed(1)} MB`
-      : '<strong>Choose a file</strong> or drag it here';
+      : filePrompt;
   });
   ['dragenter', 'dragover'].forEach((ev) => drop?.addEventListener(ev, () => drop.classList.add('is-over')));
   ['dragleave', 'drop'].forEach((ev) => drop?.addEventListener(ev, () => drop.classList.remove('is-over')));
 
-  // Order form (Formspree)
+  // Order form (Formspree); messages come from data-msg-* so each language page sets its own
   const form = $('#order-form');
   const status = $('#o-status');
-  const say = (msg, ok) => {
-    status.textContent = msg;
+  const msg = (key, fallback) => form?.dataset[key] || fallback;
+  const say = (text, ok) => {
+    status.textContent = text;
     status.className = 'order-form__status ' + (ok ? 'is-ok' : 'is-err');
   };
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.reportValidity()) return;
     if (form.action.includes('YOUR_FORM_ID')) {
-      say('This form is not connected yet. Add your Formspree form ID in index.html.', false);
+      say(msg('msgSetup', 'This form is not connected yet. Add your Formspree form ID in the page.'), false);
       return;
     }
     const btn = $('button[type="submit"]', form);
+    const label = btn.textContent;
     btn.disabled = true;
-    btn.textContent = 'Sending…';
+    btn.textContent = msg('msgSending', 'Sending…');
     try {
       const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
       if (!res.ok) throw new Error();
       form.reset();
-      fileName.innerHTML = '<strong>Choose a file</strong> or drag it here';
-      say('Received. Your quote will arrive by email within 15 minutes.', true);
+      fileName.innerHTML = filePrompt;
+      say(msg('msgOk', 'Received. Your quote will arrive by email within 15 minutes.'), true);
     } catch {
-      say('Your document did not send. Check your connection and try again, or email hello@proofperfect.com.', false);
+      say(msg('msgErr', 'Your document did not send. Check your connection and try again, or email hello@proofperfect.com.'), false);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Get my free quote';
+      btn.textContent = label;
     }
   });
 })();

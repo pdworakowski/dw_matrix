@@ -1,4 +1,18 @@
 /* ProofPerfect — editorial layout: asymmetric splits, hairline rules, one red accent per view */
+/* Self-hosted (SIL OFL): Google Fonts is unreliable from mainland China */
+@font-face {
+  font-family: "Fraunces"; font-style: normal; font-weight: 300 600; font-display: swap;
+  src: url("fonts/fraunces.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Fraunces"; font-style: italic; font-weight: 300 400; font-display: swap;
+  src: url("fonts/fraunces-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Sans"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("fonts/instrument-sans.woff2") format("woff2");
+}
+
 :root {
   --paper: #F5F2EC;
   --ink: #0E0E0D;
@@ -457,6 +471,55 @@ select.field {
 .footer__links a:hover, .footer__base a:hover { color: var(--ink); }
 .footer__base { display: flex; justify-content: space-between; gap: 16px; padding-top: 20px; font-size: 0.8125rem; color: var(--muted); }
 
+
+/* Language switch */
+.lang {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 38px; padding: 0 12px;
+  border: 1px solid var(--rule); border-radius: var(--radius);
+  font: 500 0.875rem/1 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", var(--font-body);
+  text-decoration: none; color: var(--muted);
+  transition: color var(--ease), border-color var(--ease);
+}
+.lang:hover { color: var(--ink); border-color: var(--ink); }
+
+/* Researchers */
+.research__grid { display: grid; gap: 40px; }
+.research__copy .section-lead { margin-top: 20px; }
+.research__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 32px; }
+.research__fine { margin-top: 16px; font-size: 0.875rem; color: var(--muted); max-width: 46ch; }
+.kit { border: 1px solid var(--ink); border-radius: var(--radius-lg); background: var(--card); min-width: 0; }
+.kit__head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px;
+  padding: 14px 22px; border-bottom: 1px solid var(--ink);
+  font: 600 0.6875rem/1.4 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.kit__head span:last-child { color: var(--muted); }
+.kit__list > div {
+  display: grid; gap: 4px; padding: 18px 22px; border-bottom: 1px solid var(--rule);
+}
+.kit__list dt { font: 500 1.1875rem/1.25 var(--font-display); letter-spacing: -0.01em; }
+.kit__list dd { color: var(--muted); font-size: 0.9375rem; }
+.kit__ethics {
+  padding: 16px 22px; font-family: var(--font-display); font-style: italic; font-size: 1rem; line-height: 1.45;
+  color: var(--accent);
+}
+
+
+/* Simplified Chinese: system CJK faces (no multi-MB web font), no negative tracking, no synthetic italics */
+:root:lang(zh-Hans) {
+  --font-display: "Fraunces", "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+  --font-body: "Instrument Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+:lang(zh-Hans) .hero__title, :lang(zh-Hans) .section-title, :lang(zh-Hans) .order__title {
+  letter-spacing: 0; line-height: 1.18; font-weight: 400;
+}
+:lang(zh-Hans) .hero__title { font-size: clamp(2.5rem, 8vw, 5.25rem); }
+:lang(zh-Hans) .section-title { max-width: 14em; }
+:lang(zh-Hans) em, :lang(zh-Hans) .kit__ethics, :lang(zh-Hans) .service__benefit { font-style: normal; }
+:lang(zh-Hans) body, :lang(zh-Hans) .section-lead, :lang(zh-Hans) .hero__lead { line-height: 1.8; }
+:lang(zh-Hans) .eyebrow { letter-spacing: 0.08em; }
+
 /* ---------- ≥ 720px ---------- */
 @media (min-width: 720px) {
   :root { --gutter: 32px; --section: 104px; }
@@ -473,6 +536,7 @@ select.field {
   .quote { grid-template-columns: 7fr 5fr; }
   .quote__inputs, .quote__result { padding: 36px; }
   .row { grid-template-columns: 1fr 1fr; }
+  .kit__list > div { grid-template-columns: 180px 1fr; gap: 20px; align-items: baseline; }
   .order-form { padding: 36px; }
   .footer__grid { grid-template-columns: 1fr 1fr; }
   .footer__links { grid-template-columns: repeat(3, auto); justify-content: end; }
@@ -518,6 +582,7 @@ select.field {
   .step__num { font-size: 5rem; margin-bottom: 12px; }
 
   .split { grid-template-columns: 5fr 7fr; gap: 80px; }
+  .research__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px; align-items: start; }
   .split__head { position: sticky; top: 112px; align-self: start; }
 
   .posts { grid-template-columns: repeat(3, 1fr); }
